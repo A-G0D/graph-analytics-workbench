@@ -427,6 +427,8 @@ function context() {
     box.append(
       `Showing ${limit} of ${activeView.total} · ${route ? "path prefix" : "top PageRank + selection"}`,
     );
+  if (graph.stats.community_budget_hit)
+    info("Community search reached its iteration limit.");
   box.hidden = !box.childNodes.length;
 }
 function legend() {
@@ -610,6 +612,16 @@ $("export").onclick = () => {
     directed: false,
     weighted: false,
     metricsScope: "full graph",
+    method: {
+      pagerank: { damping: 0.85, l1Tolerance: 1e-11 },
+      community: "Louvain, resolution 1",
+      centrality: "degree / (node count - 1)",
+      betweenness:
+        graph.stats.betweenness_sources === graph.nodes.length
+          ? "exact normalized Brandes"
+          : "estimated normalized Brandes",
+      path: "unweighted BFS",
+    },
     fullGraph: {
       nodes: graph.nodes.length,
       edges: graph.edges.length,
