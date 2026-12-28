@@ -1,0 +1,190 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Weft · Network explorer</title>
+    <link rel="icon" href="/static/mark.svg" />
+    <link rel="stylesheet" href="/static/style.css" />
+    <script type="module" src="/static/app.js"></script>
+  </head>
+  <body>
+    <header>
+      <div class="brand"><img src="/static/mark.svg" alt="" />Weft</div>
+      <span class="subtitle">Network explorer</span>
+      <div class="spacer"></div>
+      <button id="help" class="plain" title="Guide" data-icon="help">
+        Guide
+      </button>
+      <button id="import" data-icon="upload">Import edges</button>
+      <button id="export" class="dark" data-icon="download" disabled>
+        Export view
+      </button>
+    </header>
+    <main>
+      <section class="workspace" aria-label="Network">
+        <div class="bar">
+          <div class="picker">
+            <button id="dataset" class="plain" aria-expanded="false">
+              <span id="name">Loading…</span><span data-icon="down"></span>
+            </button>
+            <span id="kind"></span>
+            <div id="datasets" class="pop" hidden>
+              <small>Example networks</small>
+              <button id="relays">Orbital relays <span>Synthetic</span></button>
+              <button id="borders">
+                US borders <span>Natural Earth</span>
+              </button>
+              <a id="sourceFile" href="/data/relays.csv" download
+                >Download example CSV</a
+              >
+            </div>
+          </div>
+          <div id="stats"></div>
+        </div>
+        <div id="canvas">
+          <svg id="map" aria-label="Interactive network diagram"></svg>
+          <div id="modes" class="float">
+            <button data-mode="all" data-icon="network" aria-pressed="true">
+              Overview
+            </button>
+            <button data-mode="ego" data-icon="ego" aria-pressed="false">
+              Neighborhood
+            </button>
+            <button data-mode="path" data-icon="route" aria-pressed="false">
+              Shortest path
+            </button>
+          </div>
+          <button
+            id="labels"
+            class="float"
+            title="Toggle node labels"
+            aria-label="Toggle node labels"
+            data-icon="label"
+            aria-pressed="true"
+          ></button>
+          <div class="float" id="context" hidden></div>
+          <div class="float" id="legend"></div>
+          <div class="float" id="zoom">
+            <button id="minus" data-icon="minus" aria-label="Zoom out"></button>
+            <button id="reset" title="Reset zoom and pan">100%</button>
+            <button id="plus" data-icon="plus" aria-label="Zoom in"></button>
+            <button
+              id="fit"
+              title="Fit graph"
+              aria-label="Fit graph"
+              data-icon="fit"
+            ></button>
+          </div>
+          <div id="tip" hidden></div>
+        </div>
+      </section>
+      <aside>
+        <div class="inspect">
+          <h2 data-icon="inspect">Node inspector</h2>
+          <div id="selected"></div>
+          <div id="metrics"></div>
+        </div>
+        <section class="rankings">
+          <div class="row">
+            <h2>Rankings</h2>
+            <select id="sort" aria-label="Rank by">
+              <option value="pagerank">PageRank</option>
+              <option value="degree">Degree</option>
+              <option value="centrality">Degree centrality</option>
+              <option value="betweenness">Betweenness</option>
+            </select>
+          </div>
+          <label class="search" data-icon="search"
+            ><input
+              type="search"
+              id="search"
+              placeholder="Search nodes…"
+              aria-label="Search nodes"
+              autocomplete="off"
+            /><kbd>/</kbd></label
+          >
+          <div id="ranking"></div>
+        </section>
+      </aside>
+    </main>
+    <div role="status" id="status" hidden></div>
+    <dialog id="load">
+      <form id="importForm">
+        <div class="row">
+          <h1>Import edges</h1>
+          <button
+            type="button"
+            class="close plain"
+            data-icon="close"
+            aria-label="Close"
+          ></button>
+        </div>
+        <p>
+          Use public, non-personal or synthetic data only. No tracking people.
+          The local server processes each request in memory.
+        </p>
+        <label for="file" id="drop" data-icon="upload"
+          ><span id="filename">Choose a file or drop it here</span
+          ><small>UTF-8 · CSV, TSV or TXT · up to 2 MB</small></label
+        >
+        <input id="file" type="file" accept=".txt,.csv,.tsv,.edges" />
+        <label for="edges">Or paste an edge list</label>
+        <textarea
+          id="edges"
+          placeholder="source,target&#10;Earth,Moon&#10;Mars,Phobos"
+          rows="5"
+          spellcheck="false"
+        ></textarea>
+        <small
+          >Two IDs per line, comma or whitespace separated. Undirected,
+          unweighted. Up to 20,000 nodes and 80,000 rows.</small
+        >
+        <label class="check"
+          ><input type="checkbox" id="remember" /> Save this list in this
+          browser for next time</label
+        >
+        <div id="error" role="alert"></div>
+        <button class="dark submit">Analyze network</button>
+      </form>
+    </dialog>
+    <dialog id="guide">
+      <div class="row">
+        <h1>Explorer guide</h1>
+        <button
+          class="close plain"
+          data-icon="close"
+          aria-label="Close"
+        ></button>
+      </div>
+      <p>
+        Select a node on the map or in Rankings. Press / to search all nodes.
+        Drag the background to pan and scroll to zoom. Use the numbered colors
+        to isolate a community.
+      </p>
+      <h3>Explore a subset</h3>
+      <p>
+        Neighborhood shows one or two hops from the selected node. In Shortest
+        path, pick a destination on the map or in Rankings. Paths use the full
+        network. Export view saves the current subgraph as JSON with
+        full-network scores, links and layout coordinates.
+      </p>
+      <h3>Read the map</h3>
+      <p>
+        Circle size follows PageRank. Colors show Louvain communities, which are
+        estimates. Components are disconnected sets. Degree counts neighbors.
+        Degree centrality divides degree by the number of other nodes.
+        Betweenness measures how often a node lies on shortest paths between
+        others.
+      </p>
+      <p id="method"></p>
+      <h3>Data &amp; storage</h3>
+      <p>
+        Orbital relays is fictional. US borders uses shared boundary segments
+        from Natural Earth 1:50m, excluding isolates. Only import permitted
+        non-personal graphs. Loading an example clears a saved import.
+      </p>
+      <button id="forget">Clear saved import</button>
+    </dialog>
+  </body>
+</html>
