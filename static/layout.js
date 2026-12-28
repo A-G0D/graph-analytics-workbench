@@ -21,7 +21,7 @@ export function layout(nodes, edges, seed, path) {
     const angle = (2 * Math.PI * g) / groups.length - 0.36;
     return groups.length === 1
       ? [0, 0]
-      : [230 * Math.cos(angle), 175 * Math.sin(angle)];
+      : [150 * Math.cos(angle), 100 * Math.sin(angle)];
   });
   let p = anchors.map(([x, y]) => [
     x + 140 * (random() - 0.5),
@@ -29,8 +29,8 @@ export function layout(nodes, edges, seed, path) {
   ]);
   for (let step = 0; step < 320; step++) {
     let force = p.map(([x, y], i) => [
-      (anchors[i][0] - x) * 0.09,
-      (anchors[i][1] - y) * 0.09,
+      (anchors[i][0] - x) * 0.075,
+      (anchors[i][1] - y) * 0.075,
     ]);
     function apply(i, j, weight) {
       let x = p[i][0] - p[j][0],
@@ -43,7 +43,7 @@ export function layout(nodes, edges, seed, path) {
     }
     for (let i = 0; i < n; i++) for (let j = 0; j < i; j++) apply(i, j);
     for (let [i, j] of edges)
-      apply(i, j, nodes[i].community === nodes[j].community ? -0.18 : -0.045);
+      apply(i, j, nodes[i].community === nodes[j].community ? -0.095 : -0.043);
     p.forEach((a, i) => {
       let [x, y] = force[i],
         k = Math.min(

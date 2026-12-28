@@ -79,8 +79,8 @@ async function api(path, body) {
 }
 function save(value) {
   try {
-    localStorage.removeItem(storageKey);
     if (value) localStorage.setItem(storageKey, JSON.stringify(value));
+    else localStorage.removeItem(storageKey);
   } catch {
     notify(
       "Browser storage unavailable. Check site data to manage saved lists.",
@@ -130,7 +130,7 @@ async function load(text, name, kind, remember = false) {
     $("ranking").scrollTop = 0;
     refresh();
     if (s.duplicates) notify(`Merged ${s.duplicates} duplicate edge(s).`);
-    save(remember ? { text, name } : null);
+    if (remember !== null) save(remember ? { text, name } : null);
   } finally {
     busy = false;
     $("importForm").querySelector(".submit").disabled = false;
@@ -168,11 +168,15 @@ function inspect() {
 function ranked() {
   const key = $("sort").value,
     list = $("ranking"),
-    query = $("search").value.toLowerCase();
+    term = $("search").value.trim(),
+    query = term.toLowerCase();
   const sorted = [...graph.nodes].sort((a, b) => b[key] - a[key]);
   const matches = sorted
     .map((n, i) => [n, i + 1])
     .filter(([n]) => n.id.toLowerCase().includes(query));
+  // Exact IDs must remain reachable even when a substring has >100 hits.
+  const exact = matches.findIndex(([n]) => n.id === term);
+  if (exact > 0) matches.unshift(...matches.splice(exact, 1));
   let max = sorted[0][key] || 1;
   list.replaceChildren();
   if (!matches.length) list.textContent = "No matching nodes";
@@ -181,7 +185,7 @@ function ranked() {
     button.style.setProperty("--color", color(n));
     button.setAttribute("aria-current", n === selected);
     button.title = n.id;
-    button.innerHTML = `<small>${pos}</small><i class="dot"></i><span class="rankName"></span><span class="track"><i style="width:${(n[key] / max) * 100}%"></i></span><span class="value">${key === "degree" ? n[key] : n[key].toFixed(4)}</span>`;
+    button.innerHTML = `<small>${pos}</small><i class="dot"></i><span class="rankName"></span><span class="track"><i style="width:${(n[key] / max) * 100}%"></i></span><span class="value">${key === "degree" ? n[key] : n[key] > 0 && n[key] < 0.0001 ? n[key].toExponential(1) : n[key].toFixed(4)}</span>`;
     button.querySelector(".rankName").textContent = n.id;
     button.onclick = () => choose(n);
     list.append(button);
@@ -406,7 +410,9 @@ function context() {
     if (destination) {
       info(source.id + " → " + destination.id);
       box.append(
-        route ? `${route.length - 1} hops` : "No path · separate components",
+        route
+          ? `${route.length - 1} ${route.length === 2 ? "hop" : "hops"}`
+          : "No path · separate components",
       );
       action("New path", () => switchMode("path"));
     } else {
@@ -542,6 +548,7 @@ $("forget").onclick = () => {
 };
 $("import").onclick = () => {
   if (busy) return;
+  fileName = null;
   $("importForm").reset();
   $("error").textContent = "";
   $("filename").textContent = "Choose a file or drop it here";
@@ -652,7 +659,19 @@ async function start() {
       return;
     }
   } catch {
-    save(null);
+    // A service interruption must not silently erase the user's saved list.
+    try {
+      const demo = await fetch("/data/relays.csv");
+      if (!demo.ok) throw Error();
+      await load(await demo.text(), "Orbital relays", "Synthetic", null);
+      notify("Could not restore browser data. Showing the example.");
+    } catch {
+      notify(
+        "Can't load the network. Check the local server and reload.",
+        true,
+      );
+    }
+    return;
   }
   await example("relays");
 }
